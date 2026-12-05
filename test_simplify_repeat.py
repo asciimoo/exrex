@@ -21,6 +21,10 @@ class SimplifyRepeatTest(unittest.TestCase):
                       '(?:ab)+?', '(?:ab)?c', '((?:ab)+)', '(?:(?:ab))+'):
             self.assert_same(regex, texts)
 
+    def test_open_upper_bound(self):
+        self.assert_same('a{2,}', ('', 'a', 'aa', 'aaa'))
+        self.assert_same('(?:ab){3,}', ('ab', 'abab', 'ababab', 'abababab'))
+
     def test_nested_repeat(self):
         texts = ('', 'a', 'aa', 'aaa', 'aaaa', 'aaaaaa', 'abc', 'abcbc', 'bc')
         for regex in ('(?:a{2}){3}', '(?:a*)?', '(?:a{2})+', '(?:a??)?',

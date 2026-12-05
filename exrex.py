@@ -400,6 +400,8 @@ def sre_to_string(sre_obj, paren=True):
                     range_str = '*'
                 elif i[1][0] == 1 and i[1][1] - i[1][0] == sre_parse.MAXREPEAT - 1:
                     range_str = '+'
+                elif i[1][1] == sre_parse.MAXREPEAT:
+                    range_str = '{{{0},}}'.format(i[1][0])
                 else:
                     range_str = '{{{0},{1}}}'.format(i[1][0], i[1][1])
             ret += _repeated(i[1][2]) + range_str
