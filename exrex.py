@@ -48,6 +48,15 @@ __all__ = (
     'simplify'
 )
 
+_ANCHORS = {
+    sre_parse.AT_BEGINNING: '^',
+    sre_parse.AT_END: '$',
+    sre_parse.AT_BEGINNING_STRING: r'\A',
+    sre_parse.AT_END_STRING: r'\Z',
+    sre_parse.AT_BOUNDARY: r'\b',
+    sre_parse.AT_NON_BOUNDARY: r'\B',
+}
+
 CATEGORIES = {
     sre_parse.CATEGORY_SPACE: sorted(sre_parse.WHITESPACE),
     sre_parse.CATEGORY_NOT_SPACE: [unichr(x) for x in range(256) if
@@ -418,10 +427,7 @@ def sre_to_string(sre_obj, paren=True):
         elif i[0] == sre_parse.GROUPREF:
             ret += '\\{0}'.format(i[1])
         elif i[0] == sre_parse.AT:
-            if i[1] == sre_parse.AT_BEGINNING:
-                ret += '^'
-            elif i[1] == sre_parse.AT_END:
-                ret += '$'
+            ret += _ANCHORS.get(i[1], '')
         elif i[0] == sre_parse.ASSERT:
             if i[1][0]:
                 ret += '(?={0})'.format(sre_to_string(i[1][1], paren=False))
