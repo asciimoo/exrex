@@ -12,7 +12,7 @@ DESCRIPTION = 'Irregular methods for regular expressions'
 URL = 'https://github.com/asciimoo/exrex'
 EMAIL = 'asciimoo@gmail.com'
 AUTHOR = 'Adam Tauber'
-VERSION = '0.13.0'
+VERSION = '0.13.1'
 
 # What packages are required for this module to be executed?
 REQUIRED = [
