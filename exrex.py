@@ -428,13 +428,12 @@ def sre_to_string(sre_obj, paren=True):
             ret += '\\{0}'.format(i[1])
         elif i[0] == sre_parse.AT:
             ret += _ANCHORS.get(i[1], '')
-        elif i[0] == sre_parse.ASSERT:
-            if i[1][0]:
-                ret += '(?={0})'.format(sre_to_string(i[1][1], paren=False))
-            else:
-                ret += '{0}'.format(sre_to_string(i[1][1], paren=paren))
-        elif i[0] == sre_parse.ASSERT_NOT:
-            pass
+        elif i[0] in (sre_parse.ASSERT, sre_parse.ASSERT_NOT):
+            direction, subexpr = i[1]
+            behind = '<' if direction < 0 else ''
+            operator = '=' if i[0] == sre_parse.ASSERT else '!'
+            ret += '(?{0}{1}{2})'.format(behind, operator,
+                                          sre_to_string(subexpr, paren=False))
         else:
             print('[!] cannot handle expression "%s"' % str(i))
     return ret
