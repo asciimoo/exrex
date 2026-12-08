@@ -1,4 +1,5 @@
 import re
+import sys
 import unittest
 
 from exrex import simplify
@@ -18,6 +19,34 @@ class SimplifyAnchorTest(unittest.TestCase):
             for sample in samples:
                 self.assertEqual(bool(re.search(pattern, sample)),
                                  bool(re.search(simplified, sample)),
+                                 (pattern, simplified, sample))
+
+    def test_lookarounds(self):
+        cases = (
+            (r'(?<=ab)c', ('abc', 'c', 'cab')),
+            (r'(?<!ab)c', ('abc', 'c', 'cab')),
+            (r'a(?=(b|cd))', ('ab', 'acd', 'ax')),
+            (r'a(?!(b|cd))(.)', ('ab', 'acd', 'ax')),
+            (r'(a)(?!\1[1])b', ('ab', 'aab', 'aa1b')),
+        )
+        if sys.version_info >= (3, 6):
+            cases += (
+                (r'(?<!(?i:aa|bb)c)d', ('AAcd', 'bbcd', 'aacd', 'd')),
+                (r'(?=(?i:a(?-i:b)))..', ('Ab', 'AB')),
+                (r'(?=(?x:a\ \#))...', ('a #', 'a#')),
+            )
+        if sys.version_info >= (3, 11):
+            cases += (
+                (r'(?!(?>x))y', ('y', 'xy', 'x')),
+                (r'(?=(?>a|ab)c)', ('ac', 'abc')),
+            )
+        for pattern, samples in cases:
+            simplified = simplify(pattern)
+            for sample in samples:
+                expected = re.search(pattern, sample)
+                actual = re.search(simplified, sample)
+                self.assertEqual((actual.span(), actual.groups()) if actual else None,
+                                 (expected.span(), expected.groups()) if expected else None,
                                  (pattern, simplified, sample))
 
 
