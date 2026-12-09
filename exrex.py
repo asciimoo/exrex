@@ -319,7 +319,8 @@ def _is_atom(sre_obj):
     if len(sre_obj) != 1:
         return False
     op, av = sre_obj[0]
-    if op in (sre_parse.MAX_REPEAT, sre_parse.MIN_REPEAT):
+    if op in (sre_parse.MAX_REPEAT, sre_parse.MIN_REPEAT,
+              getattr(sre_parse, 'POSSESSIVE_REPEAT', None)):
         return False
     if op == sre_parse.SUBPATTERN and not av[0]:
         return _is_atom(av[3] if IS_PY36_OR_GREATER else av[1])
@@ -415,7 +416,7 @@ def sre_to_string(sre_obj, paren=True):
                 ret += '{0}'.format(sre_to_string(subexpr, paren=paren))
         elif i[0] == sre_parse.NOT_LITERAL:
             ret += '[^{0}]'.format(_class_char(i[1]))
-        elif i[0] == sre_parse.MAX_REPEAT:
+        elif i[0] in (sre_parse.MAX_REPEAT, getattr(sre_parse, 'POSSESSIVE_REPEAT', None)):
             if i[1][0] == i[1][1]:
                 range_str = '{{{0}}}'.format(i[1][0])
             else:
@@ -427,6 +428,8 @@ def sre_to_string(sre_obj, paren=True):
                     range_str = '{{{0},}}'.format(i[1][0])
                 else:
                     range_str = '{{{0},{1}}}'.format(i[1][0], i[1][1])
+            if i[0] != sre_parse.MAX_REPEAT:
+                range_str += '+'
             ret += _repeated(i[1][2]) + range_str
         elif i[0] == sre_parse.MIN_REPEAT:
             if i[1][0] == 0 and i[1][1] == sre_parse.MAXREPEAT:
