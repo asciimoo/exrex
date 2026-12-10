@@ -319,7 +319,7 @@ def _is_atom(sre_obj):
     if len(sre_obj) != 1:
         return False
     op, av = sre_obj[0]
-    if op in (sre_parse.MAX_REPEAT, sre_parse.MIN_REPEAT,
+    if op in (sre_parse.AT, sre_parse.MAX_REPEAT, sre_parse.MIN_REPEAT,
               getattr(sre_parse, 'POSSESSIVE_REPEAT', None)):
         return False
     if op == sre_parse.SUBPATTERN and not av[0]:
@@ -329,7 +329,7 @@ def _is_atom(sre_obj):
 
 def _repeated(sre_obj):
     ret = sre_to_string(sre_obj)
-    if _is_atom(sre_obj):
+    if ret and _is_atom(sre_obj):
         return ret
     return '(?:{0})'.format(ret)
 
