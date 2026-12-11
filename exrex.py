@@ -102,7 +102,9 @@ def mappend(g, c):
 
 def dappend(g, d, k):
     for cc in g:
-        yield cc + d[k]
+        # A reference to a group that was skipped never matches.
+        if d.get(k) is not None:
+            yield cc + d[k]
 
 
 def _in(d):
@@ -166,8 +168,12 @@ def ggen(g1, f, *args, **kwargs):
         g2 = f(*args, **kwargs)
         if isinstance(g2, GeneratorType):
             for b in g2:
+                # Undo the capture afterwards, the next string can skip the
+                # group or keep its value from an earlier repetition.
+                previous = grouprefs.get(groupref)
                 grouprefs[groupref] = b
                 yield a + b
+                grouprefs[groupref] = previous
         else:
             yield g2
 
@@ -177,6 +183,12 @@ def concit(g1, seqs, limit, grouprefs):
         for s in seqs:
             for b in _gen(s, limit, grouprefs=grouprefs):
                 yield a + b
+
+
+def _is_referenced(items, d, grouprefs):
+    """True if d has a back-reference to a group of items that is not set yet"""
+    return any(op == sre_parse.SUBPATTERN and grouprefs.get(av[0]) is None
+               and (sre_parse.GROUPREF, av[0]) in d for op, av in items)
 
 
 def _gen(d, limit=20, count=False, grouprefs=None):
@@ -213,6 +225,9 @@ def _gen(d, limit=20, count=False, grouprefs=None):
             else:
                 r1 = i[1][0]
                 r2 = i[1][1] + 1
+            # The back-reference never matches when its group is skipped.
+            if r1 == 0 and _is_referenced(items, d, grouprefs):
+                r1 = 1
             ran = range(r1, r2)
             if count:
                 branch_count = 0
@@ -229,13 +244,15 @@ def _gen(d, limit=20, count=False, grouprefs=None):
                 strings = (strings or 1) * branch_count
             ret = concit(ret, i[1][1], limit, grouprefs)
         elif i[0] == sre_parse.SUBPATTERN or i[0] == sre_parse.ASSERT:
-            subexpr = i[1][1]
-            if IS_PY36_OR_GREATER and i[0] == sre_parse.SUBPATTERN:
+            group, subexpr = i[1][0], i[1][1]
+            if i[0] == sre_parse.ASSERT:
+                group = None  # i[1][0] is the direction of the assertion
+            elif IS_PY36_OR_GREATER:
                 subexpr = i[1][3]
             if count:
                 strings = (
                     strings or 1) * (sum(ggen([0], _gen, subexpr, limit=limit, count=True, grouprefs=grouprefs)) or 1)
-            ret = ggen(ret, _gen, subexpr, limit=limit, count=False, grouprefs=grouprefs, groupref=i[1][0])
+            ret = ggen(ret, _gen, subexpr, limit=limit, count=False, grouprefs=grouprefs, groupref=group)
         # ignore ^ and $
         elif i[0] == sre_parse.AT:
             continue
@@ -247,6 +264,7 @@ def _gen(d, limit=20, count=False, grouprefs=None):
                 strings = (strings or 1) * len(subs)
             ret = comb(ret, subs)
         elif i[0] == sre_parse.GROUPREF:
+            literal = True
             ret = dappend(ret, grouprefs, i[1])
         elif i[0] == sre_parse.ASSERT_NOT:
             pass
@@ -257,7 +275,7 @@ def _gen(d, limit=20, count=False, grouprefs=None):
         if strings == 0 and literal:
             inc = True
             for i in d:
-                if i[0] not in (sre_parse.AT, sre_parse.LITERAL):
+                if i[0] not in (sre_parse.AT, sre_parse.LITERAL, sre_parse.GROUPREF):
                     inc = False
             if inc:
                 strings = 1
@@ -285,17 +303,22 @@ def _randone(d, limit=20, grouprefs=None):
                 min, max = i[1][0], i[1][0] + limit - 1
             else:
                 min, max = i[1][0], i[1][1]
+            items = list(i[1][2])
+            if min < 1 <= max and _is_referenced(items, d, grouprefs):
+                min = 1
             for _ in range(randint(min, max)):
-                ret += _randone(list(i[1][2]), limit, grouprefs)
+                ret += _randone(items, limit, grouprefs)
         elif i[0] == sre_parse.BRANCH:
             ret += _randone(choice(i[1][1]), limit, grouprefs)
         elif i[0] == sre_parse.SUBPATTERN or i[0] == sre_parse.ASSERT:
-            subexpr = i[1][1]
-            if IS_PY36_OR_GREATER and i[0] == sre_parse.SUBPATTERN:
+            group, subexpr = i[1][0], i[1][1]
+            if i[0] == sre_parse.ASSERT:
+                group = None  # i[1][0] is the direction of the assertion
+            elif IS_PY36_OR_GREATER:
                 subexpr = i[1][3]
             subp = _randone(subexpr, limit, grouprefs)
-            if i[1][0]:
-                grouprefs[i[1][0]] = subp
+            if group:
+                grouprefs[group] = subp
             ret += subp
         elif i[0] == sre_parse.AT:
             continue
@@ -511,8 +534,17 @@ def count(s, limit=20):
 
 def getone(regex_string, limit=20):
     """Returns a random matching string to a given regular expression
+
+    :raises ValueError: if there is no matching string in 1000 tries
     """
-    return _randone(parse(regex_string), limit)
+    regex = parse(regex_string)
+    for _ in range(1000):
+        try:
+            return _randone(regex, limit)
+        except KeyError:
+            # It skipped a group that has a back-reference.
+            pass
+    raise ValueError('no matching string found')
 
 
 def argparser():
