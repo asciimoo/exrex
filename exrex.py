@@ -466,8 +466,15 @@ def simplify(regex_string):
     :type regex_string: str
     :rtype: str
     """
-    r = parse(regex_string)
-    return sre_to_string(r)
+    pattern = regex_string if IS_PY3 else regex_string.decode('utf-8')
+    parsed = sre_parse.parse(pattern)
+    # SubPattern.pattern was renamed to state in Python 3.8.
+    state = parsed.state if hasattr(parsed, 'state') else parsed.pattern
+    flags = state.flags
+    if IS_PY3:
+        flags &= ~U  # Implicit on text patterns.
+    prefix = '(?{0})'.format(_flag_letters(flags)) if flags else ''
+    return prefix + sre_to_string(parsed)
 
 
 def parse(s):
