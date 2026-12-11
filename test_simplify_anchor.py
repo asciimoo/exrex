@@ -21,6 +21,22 @@ class SimplifyAnchorTest(unittest.TestCase):
                                  bool(re.search(simplified, sample)),
                                  (pattern, simplified, sample))
 
+    def test_global_flags(self):
+        cases = [
+            ('(?im)^cat$', ('Cat', 'a\nCAT\nb', 'cats')),
+            ('(?s)a.b', ('a\nb', 'a b', 'ab')),
+            (r'(?x)a\ \# b', ('a #b', 'a#b')),
+        ]
+        if sys.version_info >= (3, 3):
+            cases.append((r'(?a)^\w+$', (u'caf\u00e9', 'cafe')))
+        for pattern, samples in cases:
+            simplified = simplify(pattern)
+            for sample in samples:
+                self.assertEqual(bool(re.search(pattern, sample)),
+                                 bool(re.search(simplified, sample)),
+                                 (pattern, simplified, sample))
+        self.assertEqual(simplify('abc'), 'abc')
+
     def test_lookarounds(self):
         cases = (
             (r'(?<=ab)c', ('abc', 'c', 'cab')),
