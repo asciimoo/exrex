@@ -264,6 +264,7 @@ def _gen(d, limit=20, count=False, grouprefs=None):
                 strings = (strings or 1) * len(subs)
             ret = comb(ret, subs)
         elif i[0] == sre_parse.GROUPREF:
+            literal = True
             ret = dappend(ret, grouprefs, i[1])
         elif i[0] == sre_parse.ASSERT_NOT:
             pass
@@ -274,7 +275,7 @@ def _gen(d, limit=20, count=False, grouprefs=None):
         if strings == 0 and literal:
             inc = True
             for i in d:
-                if i[0] not in (sre_parse.AT, sre_parse.LITERAL):
+                if i[0] not in (sre_parse.AT, sre_parse.LITERAL, sre_parse.GROUPREF):
                     inc = False
             if inc:
                 strings = 1
