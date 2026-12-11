@@ -244,13 +244,15 @@ def _gen(d, limit=20, count=False, grouprefs=None):
                 strings = (strings or 1) * branch_count
             ret = concit(ret, i[1][1], limit, grouprefs)
         elif i[0] == sre_parse.SUBPATTERN or i[0] == sre_parse.ASSERT:
-            subexpr = i[1][1]
-            if IS_PY36_OR_GREATER and i[0] == sre_parse.SUBPATTERN:
+            group, subexpr = i[1][0], i[1][1]
+            if i[0] == sre_parse.ASSERT:
+                group = None  # i[1][0] is the direction of the assertion
+            elif IS_PY36_OR_GREATER:
                 subexpr = i[1][3]
             if count:
                 strings = (
                     strings or 1) * (sum(ggen([0], _gen, subexpr, limit=limit, count=True, grouprefs=grouprefs)) or 1)
-            ret = ggen(ret, _gen, subexpr, limit=limit, count=False, grouprefs=grouprefs, groupref=i[1][0])
+            ret = ggen(ret, _gen, subexpr, limit=limit, count=False, grouprefs=grouprefs, groupref=group)
         # ignore ^ and $
         elif i[0] == sre_parse.AT:
             continue
@@ -308,12 +310,14 @@ def _randone(d, limit=20, grouprefs=None):
         elif i[0] == sre_parse.BRANCH:
             ret += _randone(choice(i[1][1]), limit, grouprefs)
         elif i[0] == sre_parse.SUBPATTERN or i[0] == sre_parse.ASSERT:
-            subexpr = i[1][1]
-            if IS_PY36_OR_GREATER and i[0] == sre_parse.SUBPATTERN:
+            group, subexpr = i[1][0], i[1][1]
+            if i[0] == sre_parse.ASSERT:
+                group = None  # i[1][0] is the direction of the assertion
+            elif IS_PY36_OR_GREATER:
                 subexpr = i[1][3]
             subp = _randone(subexpr, limit, grouprefs)
-            if i[1][0]:
-                grouprefs[i[1][0]] = subp
+            if group:
+                grouprefs[group] = subp
             ret += subp
         elif i[0] == sre_parse.AT:
             continue

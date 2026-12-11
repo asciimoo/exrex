@@ -44,6 +44,12 @@ class BackReferenceTest(unittest.TestCase):
             self.assertEqual(list(generate(regex)), [], regex)
             self.assertRaises(ValueError, getone, regex)
 
+    def test_lookahead(self):
+        # The direction of a lookahead is not the number of a group.
+        regex = r'(a)(?=b)b*\1'
+        for s in list(generate(regex)) + [getone(regex)]:
+            self.assertTrue(re.match('(?:%s)$' % regex, s), s)
+
     def test_issue_43(self):
         regex = r'(19[0-9][0-9]|20[0-9][0-9]|[0-9][0-9]){0,1}@?(alae|yassine?)@?\1@?'
         strings = list(generate(regex))
