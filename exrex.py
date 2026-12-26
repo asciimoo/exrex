@@ -140,7 +140,9 @@ def _in(d):
         elif i[0] == sre_parse.NEGATE:
             ret = list(CATEGORIES['category_any'])
             neg = True
-    return ret
+    # Items can overlap (eg.: [a-cb]), but each character matches only once.
+    seen = set()
+    return [c for c in ret if not (c in seen or seen.add(c))]
 
 
 def prods(orig, ran, items, limit, grouprefs):
