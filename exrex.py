@@ -106,6 +106,9 @@ def dappend(g, d, k):
 
 
 def _in(d):
+    # A single range has no overlapping items.
+    if len(d) == 1 and d[0][0] == sre_parse.RANGE:
+        return list(map(unichr, range(d[0][1][0], d[0][1][1] + 1)))
     ret = []
     neg = False
     for i in d:
