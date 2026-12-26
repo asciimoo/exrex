@@ -106,6 +106,9 @@ def dappend(g, d, k):
 
 
 def _in(d):
+    # A single range has no overlapping items.
+    if len(d) == 1 and d[0][0] == sre_parse.RANGE:
+        return list(map(unichr, range(d[0][1][0], d[0][1][1] + 1)))
     ret = []
     neg = False
     for i in d:
@@ -140,7 +143,9 @@ def _in(d):
         elif i[0] == sre_parse.NEGATE:
             ret = list(CATEGORIES['category_any'])
             neg = True
-    return ret
+    # Items can overlap (eg.: [a-cb]), but each character matches only once.
+    seen = set()
+    return [c for c in ret if not (c in seen or seen.add(c))]
 
 
 def prods(orig, ran, items, limit, grouprefs):
