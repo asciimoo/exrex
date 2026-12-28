@@ -169,7 +169,7 @@ def ggen(g1, f, *args, **kwargs):
         groupref = kwargs.pop('groupref')
     for a in g1:
         g2 = f(*args, **kwargs)
-        if isinstance(g2, GeneratorType):
+        if isinstance(g2, (GeneratorType, list)):
             for b in g2:
                 grouprefs[groupref] = b
                 yield a + b
