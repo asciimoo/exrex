@@ -60,6 +60,11 @@ RS = {
     '[áíő]': [u'á', u'í', u'ő'],
     '(a|b)(1|2)\\1\\2\\1\\2': ['a1a1a1', 'a2a2a2', 'b1b1b1', 'b2b2b2'],
     '(?=x)': ['x'],
+    'a(?=$)': ['a'],
+    'a(?:b(?=$))?': ['a', 'ab'],
+    'a(?:b|(?=$))': ['ab', 'a'],
+    'a((?!x))b': ['ab'],
+    'a()\\1b': ['ab'],
     '\\da{2}': ['0aa', '1aa', '2aa', '3aa', '4aa', '5aa', '6aa', '7aa', '8aa', '9aa'],
     '\\w': CATEGORIES[sre_parse.CATEGORY_WORD],
     '\\W': CATEGORIES[sre_parse.CATEGORY_NOT_WORD]
